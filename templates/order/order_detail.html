@@ -135,42 +135,64 @@
 
                 <h2>خلاصه سفارش</h2>
 
-                
+                {% if order.is_paid != 'paid' %}
 
-                
+                    <div class="discount-section">
 
-                
+                        <h3>کد تخفیف دارید؟</h3>
 
-                
+                        <form method="post" action="{% url 'orders:apply_discount' order.id %}">
+                            {% csrf_token %}
+
+                            <div class="discount-form">
+
+                                <input
+                                class="form-control"
+                                    type="text"
+                                    name="discount_code"
+                                    placeholder="کد تخفیف را وارد کنید"
+                                    required
+                                >
+
+                                <button type="submit" class="btn btn-outline">
+                                    اعمال کد
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
 
                 <div class="summary-total">
                     <span>مبلغ نهایی</span>
+
                     <strong>
                         {{ order.total_price|intcomma }} تومان
                     </strong>
                 </div>
 
-
-
                 <div class="cart-actions">
 
                     {% if order.is_paid == 'paid' %}
 
-    <div class="alert alert-success">
-        این سفارش قبلاً پرداخت شده است.
-    </div>
+                        <div class="alert alert-success">
+                            این سفارش قبلاً پرداخت شده است.
+                        </div>
 
-{% else %}
+                    {% else %}
 
-    <form method="post" action="{% url 'payments:start' order.id %}">
-        {% csrf_token %}
+                        <form method="post" action="{% url 'payments:start' order.id %}">
+                            {% csrf_token %}
 
-        <button class="btn btn-primary btn-lg btn-block" type="submit">
-            پرداخت و ثبت سفارش
-        </button>
-    </form>
+                            <button class="btn btn-primary btn-lg btn-block" type="submit">
+                                پرداخت و ثبت سفارش
+                            </button>
+                        </form>
 
-{% endif %}
+                    {% endif %}
 
                     <a class="btn btn-outline btn-block" href="{% url 'products:list' %}">
                         ادامه خرید

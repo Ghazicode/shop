@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django_jalali.db import models as jmodels
 from django.core.validators import MaxValueValidator
 from products.models import Product
+from django.utils import timezone
 from accounts.models import Address
 
 User = get_user_model()
@@ -20,7 +21,13 @@ class Order(models.Model):
     address = models.ForeignKey(
         Address, on_delete=models.PROTECT, related_name="orders"
     )
-
+    discount_code = models.ForeignKey(
+        "DiscountCode",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders",
+    )
     is_paid = models.CharField(
         max_length=10, choices=OrderStatus.choices, default=OrderStatus.PENDING
     )
@@ -74,3 +81,37 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return self.product_name
+
+
+class DiscountCode(models.Model):
+
+    code = models.CharField(
+        max_length=50,
+        unique=True,
+    )
+    usage_limit = models.PositiveIntegerField(
+    default=1,
+    )
+
+    discount_percent = models.PositiveIntegerField()
+
+    start_date = models.DateTimeField()
+
+    end_date = models.DateTimeField()
+
+    is_active = models.BooleanField(
+        default=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    def __str__(self):
+        return self.code
+
+    @property
+    def is_valid(self):
+        now = timezone.now()
+
+        return self.is_active and self.start_date <= now <= self.end_date

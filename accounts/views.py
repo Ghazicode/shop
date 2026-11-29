@@ -11,6 +11,7 @@ from django.contrib.auth import update_session_auth_hash
 from products.models import WishList
 from articles.models import Comment
 from order.models import Order
+
 User = get_user_model()
 
 
@@ -119,58 +120,54 @@ class UserPanelView(View):
     def get(self, request):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
-        orders = Order.objects.filter(user = request.user)[:5]
-        return render(request, 'accounts/user/index.html', {'orders':orders})
-    
+        orders = Order.objects.filter(user=request.user)[:5]
+        return render(request, "accounts/user/index.html", {"orders": orders})
+
 
 class OrderListView(View):
     def get(self, request):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
-        orders = Order.objects.filter(user = request.user)
-        return render(request, 'accounts/user/order_list.html', {'orders':orders})
+        orders = Order.objects.filter(user=request.user)
+        return render(request, "accounts/user/order_list.html", {"orders": orders})
 
 
 class UserCommentListView(View):
     def get(self, request):
         if not request.user.is_authenticated:
-            return redirect('accounts:login')
-        comments = Comment.objects.filter(author = request.user)
-        return render(request, 'accounts/user/comments.html', {'comments':comments})
-        
+            return redirect("accounts:login")
+        comments = Comment.objects.filter(author=request.user)
+        return render(request, "accounts/user/comments.html", {"comments": comments})
 
 
 class WishListView(View):
     def get(self, request):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
-        wishlist = WishList.objects.filter(user = request.user)
-        return render(request, 'accounts/user/wishlist.html', {'wishlist':wishlist})
+        wishlist = WishList.objects.filter(user=request.user)
+        return render(request, "accounts/user/wishlist.html", {"wishlist": wishlist})
 
-
-
-    
 
 class UserUpdateProfileView(View):
     def get(self, request):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
-        form = UserProfileForm(instance = request.user.user_profile)
-        return render(request, 'accounts/user/update.html', {'form':form})
+        form = UserProfileForm(instance=request.user.user_profile)
+        return render(request, "accounts/user/update.html", {"form": form})
+
     def post(self, request):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
-        form = UserProfileForm(instance=request.user.user_profile, data=request.POST, files=request.FILES)
+        form = UserProfileForm(
+            instance=request.user.user_profile, data=request.POST, files=request.FILES
+        )
         if form.is_valid():
             form.save()
-            messages.success(request, 'پروفایل شما با موفقیت بروزرسانی شد')
-            return redirect('accounts:user')
+            messages.success(request, "پروفایل شما با موفقیت بروزرسانی شد")
+            return redirect("accounts:user")
         else:
-            messages.error(request, 'اطلاعات را به درستی وارد نمایید')
-            return redirect('accounts:user_update')
-        
-
-
+            messages.error(request, "اطلاعات را به درستی وارد نمایید")
+            return redirect("accounts:user_update")
 
 
 class ChangePasswordView(View):
@@ -178,27 +175,19 @@ class ChangePasswordView(View):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
         form = PasswordChangeForm(request.user)
-        return render(request, 'accounts/user/change_password.html', {'form':form})
-    
+        return render(request, "accounts/user/change_password.html", {"form": form})
+
     def post(self, request):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
-        form = PasswordChangeForm(
-            user=request.user,
-            data=request.POST
-        )
+        form = PasswordChangeForm(user=request.user, data=request.POST)
 
         if form.is_valid():
             user = form.save()
 
             update_session_auth_hash(request, user)
-            messages.success(request, 'رمز عبور با موفقیت تغییر کرد.')
-            return redirect('accounts:change_password')
+            messages.success(request, "رمز عبور با موفقیت تغییر کرد.")
+            return redirect("accounts:change_password")
         else:
-            messages.error(request, 'اطلاعات را به درستی وارد نمایید')
-            return redirect('accounts:change_password')
-
-
-            
-
-        
+            messages.error(request, "اطلاعات را به درستی وارد نمایید")
+            return redirect("accounts:change_password")

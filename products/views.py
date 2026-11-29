@@ -9,15 +9,11 @@ from django.contrib import messages
 class ProductListView(View):
     def get(self, request):
         products = Product.objects.filter(status=ProductStatus.ACTIVE)
-        cats = Category.objects.all()
+
         if q := request.GET.get("q"):
             products = products.filter(
                 Q(title__icontains=q) | Q(description__icontains=q)
             )
-
-        if category := request.GET.get("category"):
-            category = get_object_or_404(Category, slug=category)
-            products = products.filter(category=category)
         products = Paginator(products, 9)
 
         try:
@@ -27,9 +23,8 @@ class ProductListView(View):
             products = products.get_page(1)
         except EmptyPage:
             products = products.get_page(1)
-        return render(
-            request, "products/product_list.html", {"products": products, "cats": cats}
-        )
+
+        return render(request, "products/product_list.html", {"products": products})
 
 
 class ProductDetailView(View):

@@ -65,3 +65,44 @@ class OrderItemAdmin(admin.ModelAdmin):
     )
 
     list_per_page = 25
+
+
+from django.contrib import admin
+from .models import DiscountCode
+
+
+@admin.register(DiscountCode)
+class DiscountCodeAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "code",
+        "discount_percent",
+        "usage_limit",
+        "start_date",
+        "end_date",
+        "is_active",
+    )
+
+    list_filter = (
+        "is_active",
+        "start_date",
+        "end_date",
+    )
+
+    search_fields = (
+        "code",
+    )
+
+    list_editable = (
+        "is_active",
+        "usage_limit",
+        "discount_percent",
+    )
+
+    readonly_fields = (
+        "created_at",
+    )
+
+    ordering = (
+        "-created_at",
+    )

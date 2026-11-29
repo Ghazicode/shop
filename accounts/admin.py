@@ -12,8 +12,17 @@ class CustomUserAdmin(UserAdmin):
     """
 
     model = User
-    list_display = ("id", "email", "is_superuser", "is_active", )
-    list_filter = ("email", "is_superuser", "is_active", )
+    list_display = (
+        "id",
+        "email",
+        "is_superuser",
+        "is_active",
+    )
+    list_filter = (
+        "email",
+        "is_superuser",
+        "is_active",
+    )
     searching_fields = ("email",)
     ordering = ("email",)
     fieldsets = (
