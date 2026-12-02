@@ -36,10 +36,9 @@ INSTALLED_APPS = [
     "cart.apps.CartConfig",
     "order.apps.OrderConfig",
     "payments.apps.PaymentsConfig",
-
-    'rest_framework',
-    'rest_framework_simplejwt',
-    'drf_spectacular',
+    "rest_framework",
+    "rest_framework_simplejwt",
+    "drf_spectacular",
 ]
 
 MIDDLEWARE = [
