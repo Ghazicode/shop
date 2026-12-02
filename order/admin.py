@@ -89,9 +89,7 @@ class DiscountCodeAdmin(admin.ModelAdmin):
         "end_date",
     )
 
-    search_fields = (
-        "code",
-    )
+    search_fields = ("code",)
 
     list_editable = (
         "is_active",
@@ -99,10 +97,6 @@ class DiscountCodeAdmin(admin.ModelAdmin):
         "discount_percent",
     )
 
-    readonly_fields = (
-        "created_at",
-    )
+    readonly_fields = ("created_at",)
 
-    ordering = (
-        "-created_at",
-    )
+    ordering = ("-created_at",)

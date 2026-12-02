@@ -68,9 +68,6 @@ class CreateOrderView(View):
             return redirect("cart:detail")
 
 
-
-
-
 class ApplyDiscountView(View):
 
     def post(self, request, order_id):
@@ -78,11 +75,7 @@ class ApplyDiscountView(View):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
 
-        order = get_object_or_404(
-            Order,
-            id=order_id,
-            user=request.user
-        )
+        order = get_object_or_404(Order, id=order_id, user=request.user)
 
         if order.is_paid != OrderStatus.PENDING:
             messages.error(request, "این سفارش قابل تغییر نیست.")
@@ -98,9 +91,7 @@ class ApplyDiscountView(View):
             messages.error(request, "لطفاً کد تخفیف را وارد کنید.")
             return redirect("orders:detail", id=order.id)
 
-        discount = DiscountCode.objects.filter(
-            code__iexact=code
-        ).first()
+        discount = DiscountCode.objects.filter(code__iexact=code).first()
 
         if not discount:
             messages.error(request, "کد تخفیف پیدا نشد.")
@@ -118,9 +109,7 @@ class ApplyDiscountView(View):
             messages.error(request, "ظرفیت استفاده از این کد تخفیف تمام شده است.")
 
         else:
-            discount_amount = (
-                order.total_price * discount.discount_percent
-            ) // 100
+            discount_amount = (order.total_price * discount.discount_percent) // 100
 
             order.total_price -= discount_amount
             order.discount_code = discount
@@ -132,7 +121,7 @@ class ApplyDiscountView(View):
 
             messages.success(
                 request,
-                f"کد تخفیف با موفقیت اعمال شد. {discount.discount_percent}٪ تخفیف"
+                f"کد تخفیف با موفقیت اعمال شد. {discount.discount_percent}٪ تخفیف",
             )
 
         return redirect("orders:detail", id=order.id)

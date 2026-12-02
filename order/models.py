@@ -90,7 +90,7 @@ class DiscountCode(models.Model):
         unique=True,
     )
     usage_limit = models.PositiveIntegerField(
-    default=1,
+        default=1,
     )
 
     discount_percent = models.PositiveIntegerField()
