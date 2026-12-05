@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import timedelta
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -39,6 +40,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "drf_spectacular",
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 MIDDLEWARE = [
@@ -161,9 +163,11 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
+        "rest_framework.permissions.AllowAny",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
+    "PAGE_SIZE": 10,
 }
 
 
@@ -182,4 +186,33 @@ SPECTACULAR_SETTINGS = {
         }
     },
     "SECURITY": [{"BearerAuth": []}],
+    "COMPONENT_SPLIT_REQUEST": True,
+}
+
+
+SIMPLE_JWT = {
+    # Access Token
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    # Refresh Token
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    # Refresh Token Rotation
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    # Login
+    "UPDATE_LAST_LOGIN": True,
+    # Token Algorithm
+    "ALGORITHM": "HS256",
+    # Token Header
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    # User Identification
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+    # Token Claims
+    "TOKEN_TYPE_CLAIM": "token_type",
+    "JTI_CLAIM": "jti",
+    # Security
+    "CHECK_USER_IS_ACTIVE": True,
+    "CHECK_REVOKE_TOKEN": True,
+    # Leeway
+    "LEEWAY": 10,
 }

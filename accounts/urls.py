@@ -15,4 +15,5 @@ urlpatterns = [
     path("logout/", views.LogoutView.as_view(), name="logout"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("add/address/", views.AddressView.as_view(), name="add_address"),
+    path("api/v1/", include("accounts.api.v1.urls")),
 ]
