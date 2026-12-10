@@ -61,7 +61,7 @@ class ArticleCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Article
-        exclude = ("author", "status")
+        exclude = ("author", )
 
     def create(self, validated_data):
         tags = validated_data.pop("tags", "")
@@ -80,9 +80,7 @@ class TagSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-
-
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = '__all__'
+        fields = "__all__"

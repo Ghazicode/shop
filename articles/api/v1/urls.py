@@ -2,9 +2,11 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("list/", views.ArticleListAPIView.as_view()),
-    path("<slug:slug>/detail/", views.ArticleDetailAPIView.as_view()),
-    path("create/", views.ArticleCreateAPIView.as_view()),
+    path("list/", views.ArticleListApiView.as_view()),
+    path("<slug:slug>/detail/", views.ArticleDetailApiView.as_view()),
+    path("create/", views.ArticleCreateApiView.as_view()),
+    path("<slug:slug>/update/", views.ArticleUpdateApiView.as_view()),
+    path("<slug:slug>/delete/", views.ArticleDeleteApiView.as_view()),
     path("tag/list/", views.TagListApiView.as_view()),
     path("tag/<int:id>/detail/", views.TagDetailApiView.as_view()),
     path("tag/create/", views.TagCreateApiView.as_view()),
