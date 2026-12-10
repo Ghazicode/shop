@@ -2,11 +2,30 @@ from rest_framework import serializers
 from articles.models import Article, Comment, CommentStatus, Tag, Category
 
 
-class CommentDetailSerializer(serializers.ModelSerializer):
+class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         exclude = ("article", "author")
 
+
+class CommentListSerializer(serializers.ModelSerializer):
+    author = serializers.StringRelatedField(source="author.user_profile.fullname")
+    class Meta:
+        model = Comment
+        exclude = ('comment', )
+
+
+class CommentDetailSerializer(serializers.ModelSerializer):
+    author = serializers.StringRelatedField(source="author.user_profile.fullname")
+    article = serializers.StringRelatedField(read_only = True)
+    class Meta:
+        model = Comment
+        fields = '__all__'
+
+class CommentCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Comment
+        exclude = ("article", "author", "status")
 
 class ArticleListSerializer(serializers.ModelSerializer):
     tags = serializers.StringRelatedField(many=True)
@@ -44,7 +63,7 @@ class ArticleDetailSerializer(serializers.ModelSerializer):
 
     def get_comments(self, obj):
         comments = obj.comments.filter(status=CommentStatus.APPROVED)
-        return CommentDetailSerializer(comments, many=True).data
+        return CommentSerializer(comments, many=True).data
 
     def get_image(self, obj):
         if obj.image:

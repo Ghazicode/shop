@@ -15,8 +15,11 @@ from .serializers import (
     ArticleCreateSerializer,
     TagSerializer,
     CategorySerializer,
+    CommentCreateSerializer,
+    CommentListSerializer,
+    CommentDetailSerializer
 )
-from articles.models import Article, ArticleStatus, Tag, Category
+from articles.models import Article, ArticleStatus, Tag, Category, Comment
 from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
@@ -408,3 +411,107 @@ class CategoryDeleteApiView(APIView):
                 Message("error", "دسته بندی یافت نشد").show_message(),
                 status=status.HTTP_404_NOT_FOUND,
             )
+
+
+
+class CommentCreateApiView(APIView):
+    permission_classes = [IsAuthenticated, ]
+    @extend_schema(
+            summary='Comment Create',
+            tags=['Comment'],
+            request=CommentCreateSerializer,
+            responses={
+                201:CommentCreateSerializer,
+                400:MessageSerializer,
+                404:MessageSerializer
+            }
+    )
+    def post(self, request, slug):
+        try:
+            article = Article.objects.get(slug = slug, status = ArticleStatus.PUBLISHED)
+            ser = CommentCreateSerializer(data = request.data)
+            if ser.is_valid():
+                ser.save(author = request.user, article = article)
+                return Response(ser.data, status=status.HTTP_201_CREATED)
+            return Response(Message('error', 'تمامی قسمت ها باید به درستی پر شوند'), status=status.HTTP_400_BAD_REQUEST)
+        except Article.DoesNotExist:
+            return Response(Message('error', 'مقاله یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
+
+
+
+class CommentListApiView(APIView):
+    permission_classes = [IsAdminUser]
+    @extend_schema(
+            summary='Get Comment List',
+            tags=['Comment'],
+            responses={
+                200:CommentListSerializer
+            }
+    )
+    def get(self, request):
+        comments = Comment.objects.all()
+        ser = CommentListSerializer(instance = comments, many = True)
+        return Response(ser.data, status=status.HTTP_200_OK)
+    
+
+class CommentDetailApiView(APIView):
+    permission_classes = [IsAdminUser, ]
+    @extend_schema(
+            summary='Comment Detail',
+            tags=['Comment'],
+            responses={
+                200:CommentDetailSerializer,
+                404:MessageSerializer
+            }
+    )
+    def get(self, request, id):
+        try:
+            comment = Comment.objects.get(id = id)
+            ser = CommentDetailSerializer(instance = comment)
+            return Response(ser.data, status=status.HTTP_200_OK)
+        except Comment.DoesNotExist:
+            return Response(Message('error', 'کامنت یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
+        
+
+class CommentUpdateApiView(APIView):
+    permission_classes = [IsAdminUser, ]
+    @extend_schema(
+            summary='Comment Update',
+            tags=['Comment'],
+            request=CommentDetailSerializer,
+            responses={
+                200:CommentDetailSerializer,
+                400:MessageSerializer,
+                404:MessageSerializer
+            }
+    )
+    def put(self, request, id):
+        try:
+            comment = Comment.objects.get(id = id)
+            ser = CommentDetailSerializer(instance = comment, data = request.data, partial = True)
+            if ser.is_valid():
+                ser.save()
+                return Response(ser.data, status=status.HTTP_200_OK)
+            return Response(Message('error', 'تمامی قسمت ها باید به درستی پر شوند').show_message(), status=status.HTTP_400_BAD_REQUEST)
+        except Comment.DoesNotExist:
+            return Response(Message('error', 'کامنت یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
+        
+
+
+class CommentDeleteApiView(APIView):
+    permission_classes = [IsAdminUser, ]
+    @extend_schema(
+            summary='Comment Delete',
+            tags=['Comment'],
+            responses={
+                204:MessageSerializer,
+                404:MessageSerializer
+            }
+    )
+    def delete(self, request, id):
+        try:
+            comment = Comment.objects.get(id = id)
+            comment.delete()
+            return Response(Message('success', 'کامنت با موفقیت حذف شد'), status=status.HTTP_204_NO_CONTENT)
+        except Comment.DoesNotExist:
+            return Response(Message('error', 'کامنت یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)

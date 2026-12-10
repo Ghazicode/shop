@@ -17,4 +17,10 @@ urlpatterns = [
     path("category/create/", views.CategoryCreateApiView.as_view()),
     path("category/<slug:slug>/update/", views.CategoryUpdateApiView.as_view()),
     path("category/<slug:slug>/delete/", views.CategoryDeleteApiView.as_view()),
+    path('comment/list/', views.CommentListApiView.as_view()),
+    path('comment/<int:id>/detail/', views.CommentDetailApiView.as_view()),
+    path('comment/<int:id>/update/', views.CommentUpdateApiView.as_view()),
+    path('comment/<int:id>/delete/', views.CommentDeleteApiView.as_view()),
+    path("<slug:slug>/comment/create/", views.CommentCreateApiView.as_view()),
+    
 ]
