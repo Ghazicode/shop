@@ -24,18 +24,22 @@ from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 
-
 class ArticleListApiView(APIView):
 
     @extend_schema(
-        summary="Article List",
+        summary="Retrieve Article List",
+        description=(
+            "Retrieve a paginated list of published articles. "
+            "Supports searching articles by title and content "
+            "using the search query parameter."
+        ),
         tags=["Article"],
         parameters=[
             OpenApiParameter(
                 name="search",
                 type=str,
                 location=OpenApiParameter.QUERY,
-                description="Search articles by title",
+                description="Search articles by title or content.",
                 required=False,
             )
         ],
@@ -83,7 +87,11 @@ class ArticleListApiView(APIView):
 class ArticleDetailApiView(APIView):
 
     @extend_schema(
-        summary="Article Detail",
+        summary="Retrieve Article Details",
+        description=(
+            "Retrieve complete details of a published article using its unique slug. "
+            "Returns article information, category, tags, author, and approved comments."
+        ),
         tags=["Article"],
         parameters=[
             OpenApiParameter(
@@ -91,7 +99,7 @@ class ArticleDetailApiView(APIView):
                 type=str,
                 location=OpenApiParameter.PATH,
                 required=True,
-                description="Article slug",
+                description="Unique slug of the article.",
             )
         ],
         responses={
@@ -112,10 +120,15 @@ class ArticleDetailApiView(APIView):
 
 
 class ArticleUpdateApiView(APIView):
-    permission_classes = [IsAdminUser, ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Article Update",
+        summary="Update Article",
+        description=(
+            "Update an existing article using its unique slug. "
+            "Administrators can partially modify article information, "
+            "including its title, content, category, tags, and image."
+        ),
         tags=["Article"],
         request=ArticleCreateSerializer,
         responses={
@@ -134,7 +147,7 @@ class ArticleUpdateApiView(APIView):
                 ser.save()
                 return Response(ser.data, status=status.HTTP_200_OK)
             return Response(
-                Message("error", "تمامی قسمت ها باید به درستی پدر شوند").show_message(),
+                Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
                 status=status.HTTP_400_BAD_REQUEST,
             )
         except Article.DoesNotExist:
@@ -146,53 +159,73 @@ class ArticleUpdateApiView(APIView):
 
 class ArticleCreateApiView(APIView):
     parser_classes = [MultiPartParser, FormParser]
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        tags=[
-            "Article",
-        ],
+        summary="Create New Article",
+        description=(
+            "Create a new article. Only authenticated administrators can access "
+            "this endpoint. Supports multipart/form-data for uploading article images."
+        ),
+        tags=["Article"],
         request=ArticleCreateSerializer,
-        responses={201: ArticleCreateSerializer},
+        responses={
+            201: ArticleCreateSerializer,
+            400: MessageSerializer,
+        },
     )
     def post(self, request):
         serializer = ArticleCreateSerializer(data=request.data)
 
         if serializer.is_valid():
             serializer.save(author=request.user)
-            return Response(serializer.data, status=201)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-        return Response(serializer.errors, status=400)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ArticleDeleteApiView(APIView):
-    permission_classes = [
-        IsAdminUser,
-    ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Article Delete",
+        summary="Delete Article",
+        description=(
+            "Permanently delete an existing article using its unique slug. "
+            "Only authenticated administrators are allowed to perform this operation."
+        ),
         tags=["Article"],
-        responses={204: MessageSerializer, 404: MessageSerializer},
+        responses={
+            204: None,
+            404: MessageSerializer,
+        },
     )
     def delete(self, request, slug):
         try:
             article = Article.objects.get(slug=slug)
             article.delete()
-            return Response(
-                Message("success", "مقاله با موفقیت حذف شد").show_message(),
-                status=status.HTTP_204_NO_CONTENT,
-            )
+            return Response(status=status.HTTP_204_NO_CONTENT)
         except Article.DoesNotExist:
             return Response(
                 Message("error", "مقاله یافت نشد").show_message(),
                 status=status.HTTP_404_NOT_FOUND,
             )
-        return Response()
+
+
+# ==================================================
+# Tag API
+# ==================================================
 
 
 class TagListApiView(APIView):
-    @extend_schema(summary="Get All Tags", tags=["Tag"], responses={200: TagSerializer})
+
+    @extend_schema(
+        summary="Retrieve Tag List",
+        description="Retrieve a list of all available tags used for categorizing articles.",
+        tags=["Tag"],
+        responses={
+            200: TagSerializer(many=True),
+        },
+    )
     def get(self, request):
         tags = Tag.objects.all()
         ser = TagSerializer(instance=tags, many=True)
@@ -200,30 +233,48 @@ class TagListApiView(APIView):
 
 
 class TagCreateApiView(APIView):
-    permission_classes = [IsAuthenticated, IsAdminUser]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Create Tag",
+        summary="Create New Tag",
+        description=(
+            "Create a new tag for categorizing and organizing articles. "
+            "Only authenticated administrators can access this endpoint."
+        ),
         tags=["Tag"],
-        responses={201: TagSerializer},
         request=TagSerializer,
+        responses={
+            201: TagSerializer,
+            400: MessageSerializer,
+        },
     )
     def post(self, request):
         ser = TagSerializer(data=request.data)
         if ser.is_valid():
             ser.save()
             return Response(ser.data, status=status.HTTP_201_CREATED)
-        else:
-            return Response(
-                Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+
+        return Response(
+            Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class TagDetailApiView(APIView):
+
     @extend_schema(
-        summary="Tag Detail",
+        summary="Retrieve Tag Details",
+        description="Retrieve detailed information about a specific tag using its ID.",
         tags=["Tag"],
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=int,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique ID of the tag.",
+            )
+        ],
         responses={
             200: TagSerializer,
             404: MessageSerializer,
@@ -242,13 +293,24 @@ class TagDetailApiView(APIView):
 
 
 class TagUpdateApiView(APIView):
-    permission_classes = [
-        IsAdminUser,
-    ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Tag Update",
+        summary="Update Tag",
+        description=(
+            "Update an existing tag using its ID. "
+            "Administrators can partially modify tag information."
+        ),
         tags=["Tag"],
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=int,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique ID of the tag.",
+            )
+        ],
         request=TagSerializer,
         responses={
             200: TagSerializer,
@@ -263,11 +325,11 @@ class TagUpdateApiView(APIView):
             if ser.is_valid():
                 ser.save()
                 return Response(ser.data)
-            else:
-                return Response(
-                    Message("error", "اطلاعات وارد شده نامعتبر میباشد").show_message(),
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+
+            return Response(
+                Message("error", "اطلاعات وارد شده نامعتبر میباشد").show_message(),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except Tag.DoesNotExist:
             return Response(
                 Message("error", "تگ یافت نشد").show_message(),
@@ -276,15 +338,26 @@ class TagUpdateApiView(APIView):
 
 
 class TagDeleteApiView(APIView):
-    permission_classes = [
-        IsAdminUser,
-    ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Tag Delete",
+        summary="Delete Tag",
+        description=(
+            "Permanently delete an existing tag using its ID. "
+            "Only authenticated administrators can access this endpoint."
+        ),
         tags=["Tag"],
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=int,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique ID of the tag.",
+            )
+        ],
         responses={
-            204: MessageSerializer,
+            204: None,
             404: MessageSerializer,
         },
     )
@@ -292,10 +365,7 @@ class TagDeleteApiView(APIView):
         try:
             tag = Tag.objects.get(id=id)
             tag.delete()
-            return Response(
-                Message("success", "تگ با موفقیت حذف شد").show_message(),
-                status=status.HTTP_204_NO_CONTENT,
-            )
+            return Response(status=status.HTTP_204_NO_CONTENT)
         except Tag.DoesNotExist:
             return Response(
                 Message("error", "تگ یافت نشد").show_message(),
@@ -303,11 +373,20 @@ class TagDeleteApiView(APIView):
             )
 
 
+# ==================================================
+# Category API
+# ==================================================
+
+
 class CategoryListApiView(APIView):
+
     @extend_schema(
-        summary="Get All Category",
+        summary="Retrieve Category List",
+        description="Retrieve a list of all available categories used for organizing articles.",
         tags=["Category"],
-        responses={200: CategorySerializer},
+        responses={
+            200: CategorySerializer(many=True),
+        },
     )
     def get(self, request):
         cats = Category.objects.all()
@@ -316,10 +395,24 @@ class CategoryListApiView(APIView):
 
 
 class CategoryDetailApiView(APIView):
+
     @extend_schema(
-        summary="Category Detail",
+        summary="Retrieve Category Details",
+        description="Retrieve detailed information about a specific category using its unique slug.",
         tags=["Category"],
-        responses={200: CategorySerializer, 404: MessageSerializer},
+        parameters=[
+            OpenApiParameter(
+                name="slug",
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique slug of the category.",
+            )
+        ],
+        responses={
+            200: CategorySerializer,
+            404: MessageSerializer,
+        },
     )
     def get(self, request, slug):
         try:
@@ -334,21 +427,27 @@ class CategoryDetailApiView(APIView):
 
 
 class CategoryCreateApiView(APIView):
-    permission_classes = [
-        IsAdminUser,
-    ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Category Create",
+        summary="Create New Category",
+        description=(
+            "Create a new category for organizing articles. "
+            "Only authenticated administrators can access this endpoint."
+        ),
         tags=["Category"],
         request=CategorySerializer,
-        responses={201: CategorySerializer, 400: MessageSerializer},
+        responses={
+            201: CategorySerializer,
+            400: MessageSerializer,
+        },
     )
     def post(self, request):
         ser = CategorySerializer(data=request.data)
         if ser.is_valid():
             ser.save()
             return Response(ser.data, status=status.HTTP_201_CREATED)
+
         return Response(
             Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
             status=status.HTTP_400_BAD_REQUEST,
@@ -356,13 +455,24 @@ class CategoryCreateApiView(APIView):
 
 
 class CategoryUpdateApiView(APIView):
-    permission_classes = [
-        IsAdminUser,
-    ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Category Update",
+        summary="Update Category",
+        description=(
+            "Update an existing category using its unique slug. "
+            "Administrators can partially modify category information."
+        ),
         tags=["Category"],
+        parameters=[
+            OpenApiParameter(
+                name="slug",
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique slug of the category.",
+            )
+        ],
         request=CategorySerializer,
         responses={
             200: CategorySerializer,
@@ -377,6 +487,7 @@ class CategoryUpdateApiView(APIView):
             if ser.is_valid():
                 ser.save()
                 return Response(ser.data, status=status.HTTP_200_OK)
+
             return Response(
                 Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
                 status=status.HTTP_400_BAD_REQUEST,
@@ -389,23 +500,34 @@ class CategoryUpdateApiView(APIView):
 
 
 class CategoryDeleteApiView(APIView):
-    permission_classes = [
-        IsAdminUser,
-    ]
+    permission_classes = [IsAdminUser]
 
     @extend_schema(
-        summary="Category Delete",
+        summary="Delete Category",
+        description=(
+            "Permanently delete an existing category using its unique slug. "
+            "Only authenticated administrators can access this endpoint."
+        ),
         tags=["Category"],
-        responses={204: MessageSerializer, 404: MessageSerializer},
+        parameters=[
+            OpenApiParameter(
+                name="slug",
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique slug of the category.",
+            )
+        ],
+        responses={
+            204: None,
+            404: MessageSerializer,
+        },
     )
     def delete(self, request, slug):
         try:
             cat = Category.objects.get(slug=slug)
             cat.delete()
-            return Response(
-                Message("success", "دسته بندی با موفقیت حذف شد").show_message(),
-                status=status.HTTP_204_NO_CONTENT,
-            )
+            return Response(status=status.HTTP_204_NO_CONTENT)
         except Category.DoesNotExist:
             return Response(
                 Message("error", "دسته بندی یافت نشد").show_message(),
@@ -413,105 +535,209 @@ class CategoryDeleteApiView(APIView):
             )
 
 
+# ==================================================
+# Comment API
+# ==================================================
+
 
 class CommentCreateApiView(APIView):
-    permission_classes = [IsAuthenticated, ]
+    permission_classes = [IsAuthenticated]
+
     @extend_schema(
-            summary='Comment Create',
-            tags=['Comment'],
-            request=CommentCreateSerializer,
-            responses={
-                201:CommentCreateSerializer,
-                400:MessageSerializer,
-                404:MessageSerializer
-            }
+        summary="Create New Comment",
+        description=(
+            "Submit a new comment for a published article. "
+            "Users must be authenticated to submit comments. "
+            "The comment will automatically be associated with the authenticated "
+            "user and the specified article."
+        ),
+        tags=["Comment"],
+        parameters=[
+            OpenApiParameter(
+                name="slug",
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique slug of the target article.",
+            )
+        ],
+        request=CommentCreateSerializer,
+        responses={
+            201: CommentCreateSerializer,
+            400: MessageSerializer,
+            404: MessageSerializer,
+        },
     )
     def post(self, request, slug):
         try:
-            article = Article.objects.get(slug = slug, status = ArticleStatus.PUBLISHED)
-            ser = CommentCreateSerializer(data = request.data)
-            if ser.is_valid():
-                ser.save(author = request.user, article = article)
-                return Response(ser.data, status=status.HTTP_201_CREATED)
-            return Response(Message('error', 'تمامی قسمت ها باید به درستی پر شوند'), status=status.HTTP_400_BAD_REQUEST)
-        except Article.DoesNotExist:
-            return Response(Message('error', 'مقاله یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
+            article = Article.objects.get(
+                slug=slug,
+                status=ArticleStatus.PUBLISHED,
+            )
+            ser = CommentCreateSerializer(data=request.data)
 
+            if ser.is_valid():
+                ser.save(author=request.user, article=article)
+                return Response(ser.data, status=status.HTTP_201_CREATED)
+
+            return Response(
+                Message(
+                    "error",
+                    "تمامی قسمت ها باید به درستی پر شوند"
+                ).show_message(),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        except Article.DoesNotExist:
+            return Response(
+                Message("error", "مقاله یافت نشد").show_message(),
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
 
 class CommentListApiView(APIView):
     permission_classes = [IsAdminUser]
+
     @extend_schema(
-            summary='Get Comment List',
-            tags=['Comment'],
-            responses={
-                200:CommentListSerializer
-            }
+        summary="Retrieve Comment List",
+        description=(
+            "Retrieve a list of all comments submitted across articles. "
+            "This endpoint is restricted to authenticated administrators."
+        ),
+        tags=["Comment"],
+        responses={
+            200: CommentListSerializer(many=True),
+        },
     )
     def get(self, request):
         comments = Comment.objects.all()
-        ser = CommentListSerializer(instance = comments, many = True)
+        ser = CommentListSerializer(instance=comments, many=True)
         return Response(ser.data, status=status.HTTP_200_OK)
-    
+
 
 class CommentDetailApiView(APIView):
-    permission_classes = [IsAdminUser, ]
+    permission_classes = [IsAdminUser]
+
     @extend_schema(
-            summary='Comment Detail',
-            tags=['Comment'],
-            responses={
-                200:CommentDetailSerializer,
-                404:MessageSerializer
-            }
+        summary="Retrieve Comment Details",
+        description=(
+            "Retrieve detailed information about a specific comment using its ID. "
+            "Only authenticated administrators can access this endpoint."
+        ),
+        tags=["Comment"],
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=int,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique ID of the comment.",
+            )
+        ],
+        responses={
+            200: CommentDetailSerializer,
+            404: MessageSerializer,
+        },
     )
     def get(self, request, id):
         try:
-            comment = Comment.objects.get(id = id)
-            ser = CommentDetailSerializer(instance = comment)
+            comment = Comment.objects.get(id=id)
+            ser = CommentDetailSerializer(instance=comment)
             return Response(ser.data, status=status.HTTP_200_OK)
         except Comment.DoesNotExist:
-            return Response(Message('error', 'کامنت یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
-        
+            return Response(
+                Message("error", "کامنت یافت نشد").show_message(),
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
 
 class CommentUpdateApiView(APIView):
-    permission_classes = [IsAdminUser, ]
+    permission_classes = [IsAdminUser]
+
     @extend_schema(
-            summary='Comment Update',
-            tags=['Comment'],
-            request=CommentDetailSerializer,
-            responses={
-                200:CommentDetailSerializer,
-                400:MessageSerializer,
-                404:MessageSerializer
-            }
+        summary="Update Comment",
+        description=(
+            "Update an existing comment using its ID. "
+            "Administrators can modify comment information, including its content "
+            "and moderation status."
+        ),
+        tags=["Comment"],
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=int,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique ID of the comment.",
+            )
+        ],
+        request=CommentDetailSerializer,
+        responses={
+            200: CommentDetailSerializer,
+            400: MessageSerializer,
+            404: MessageSerializer,
+        },
     )
     def put(self, request, id):
         try:
-            comment = Comment.objects.get(id = id)
-            ser = CommentDetailSerializer(instance = comment, data = request.data, partial = True)
+            comment = Comment.objects.get(id=id)
+            ser = CommentDetailSerializer(
+                instance=comment,
+                data=request.data,
+                partial=True,
+            )
+
             if ser.is_valid():
                 ser.save()
                 return Response(ser.data, status=status.HTTP_200_OK)
-            return Response(Message('error', 'تمامی قسمت ها باید به درستی پر شوند').show_message(), status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(
+                Message(
+                    "error",
+                    "تمامی قسمت ها باید به درستی پر شوند"
+                ).show_message(),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         except Comment.DoesNotExist:
-            return Response(Message('error', 'کامنت یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
-        
+            return Response(
+                Message("error", "کامنت یافت نشد").show_message(),
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
 
 class CommentDeleteApiView(APIView):
-    permission_classes = [IsAdminUser, ]
+    permission_classes = [IsAdminUser]
+
     @extend_schema(
-            summary='Comment Delete',
-            tags=['Comment'],
-            responses={
-                204:MessageSerializer,
-                404:MessageSerializer
-            }
+        summary="Delete Comment",
+        description=(
+            "Permanently delete an existing comment using its ID. "
+            "Only authenticated administrators can access this endpoint."
+        ),
+        tags=["Comment"],
+        parameters=[
+            OpenApiParameter(
+                name="id",
+                type=int,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description="Unique ID of the comment.",
+            )
+        ],
+        responses={
+            204: None,
+            404: MessageSerializer,
+        },
     )
     def delete(self, request, id):
         try:
-            comment = Comment.objects.get(id = id)
+            comment = Comment.objects.get(id=id)
             comment.delete()
-            return Response(Message('success', 'کامنت با موفقیت حذف شد'), status=status.HTTP_204_NO_CONTENT)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
         except Comment.DoesNotExist:
-            return Response(Message('error', 'کامنت یافت نشد').show_message(), status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                Message("error", "کامنت یافت نشد").show_message(),
+                status=status.HTTP_404_NOT_FOUND,
+            )
