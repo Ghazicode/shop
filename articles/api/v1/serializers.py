@@ -1,11 +1,11 @@
 from rest_framework import serializers
-from articles.models import Article, Comment, CommentStatus, Tag
+from articles.models import Article, Comment, CommentStatus, Tag, Category
 
 
 class CommentDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
-        exclude = ("article", 'author')
+        exclude = ("article", "author")
 
 
 class ArticleListSerializer(serializers.ModelSerializer):
@@ -15,6 +15,7 @@ class ArticleListSerializer(serializers.ModelSerializer):
         source="author.user_profile.fullname", read_only=True
     )
     image = serializers.SerializerMethodField()
+
     class Meta:
         model = Article
         exclude = ("content",)
@@ -22,7 +23,9 @@ class ArticleListSerializer(serializers.ModelSerializer):
     def get_image(self, obj):
         if obj.image:
             request = self.context.get("request")
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return (
+                request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            )
         return None
 
 
@@ -39,26 +42,26 @@ class ArticleDetailSerializer(serializers.ModelSerializer):
         model = Article
         fields = "__all__"
 
-
-
     def get_comments(self, obj):
         comments = obj.comments.filter(status=CommentStatus.APPROVED)
         return CommentDetailSerializer(comments, many=True).data
+
     def get_image(self, obj):
         if obj.image:
             request = self.context.get("request")
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return (
+                request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            )
         return None
-    
 
 
 class ArticleCreateSerializer(serializers.ModelSerializer):
     image = serializers.ImageField()
     tags = serializers.CharField(write_only=True)
+
     class Meta:
         model = Article
-        exclude = ('author', 'status')
-
+        exclude = ("author", "status")
 
     def create(self, validated_data):
         tags = validated_data.pop("tags", "")
@@ -69,9 +72,17 @@ class ArticleCreateSerializer(serializers.ModelSerializer):
         article.tags.set(tag_ids)
 
         return article
-    
+
 
 class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
+        fields = "__all__"
+
+
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
         fields = '__all__'
