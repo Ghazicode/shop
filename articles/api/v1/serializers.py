@@ -10,22 +10,26 @@ class CommentSerializer(serializers.ModelSerializer):
 
 class CommentListSerializer(serializers.ModelSerializer):
     author = serializers.StringRelatedField(source="author.user_profile.fullname")
+
     class Meta:
         model = Comment
-        exclude = ('comment', )
+        exclude = ("comment",)
 
 
 class CommentDetailSerializer(serializers.ModelSerializer):
     author = serializers.StringRelatedField(source="author.user_profile.fullname")
-    article = serializers.StringRelatedField(read_only = True)
+    article = serializers.StringRelatedField(read_only=True)
+
     class Meta:
         model = Comment
-        fields = '__all__'
+        fields = "__all__"
+
 
 class CommentCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         exclude = ("article", "author", "status")
+
 
 class ArticleListSerializer(serializers.ModelSerializer):
     tags = serializers.StringRelatedField(many=True)
@@ -80,7 +84,7 @@ class ArticleCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Article
-        exclude = ("author", )
+        exclude = ("author",)
 
     def create(self, validated_data):
         tags = validated_data.pop("tags", "")

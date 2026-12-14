@@ -17,12 +17,13 @@ from .serializers import (
     CategorySerializer,
     CommentCreateSerializer,
     CommentListSerializer,
-    CommentDetailSerializer
+    CommentDetailSerializer,
 )
 from articles.models import Article, ArticleStatus, Tag, Category, Comment
 from django.db.models import Q
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
+
 
 class ArticleListApiView(APIView):
 
@@ -581,10 +582,7 @@ class CommentCreateApiView(APIView):
                 return Response(ser.data, status=status.HTTP_201_CREATED)
 
             return Response(
-                Message(
-                    "error",
-                    "تمامی قسمت ها باید به درستی پر شوند"
-                ).show_message(),
+                Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -692,10 +690,7 @@ class CommentUpdateApiView(APIView):
                 return Response(ser.data, status=status.HTTP_200_OK)
 
             return Response(
-                Message(
-                    "error",
-                    "تمامی قسمت ها باید به درستی پر شوند"
-                ).show_message(),
+                Message("error", "تمامی قسمت ها باید به درستی پر شوند").show_message(),
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
