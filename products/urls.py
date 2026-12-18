@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, include
 from . import views
 
 app_name = "products"
@@ -10,4 +10,5 @@ urlpatterns = [
     path(
         "wishlist/delete/", views.DeleteWishListView.as_view(), name="delete_wishlist"
     ),
+    path("api/v1/", include("products.api.v1.urls")),
 ]

@@ -4,8 +4,7 @@ from . import models
 
 
 @admin.register(models.Article)
-class ArticleAdmin(SummernoteModelAdmin):
-    summernote_fields = ("content",)
+class ArticleAdmin(admin.ModelAdmin):
 
     list_display = (
         "title",
