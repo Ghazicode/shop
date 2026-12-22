@@ -23,10 +23,10 @@ from .serializers import (
 
 from core.serializers import Message, MessageSerializer
 
-
 # ==================================================
 # Response Helpers
 # ==================================================
+
 
 def mutation_response(name, result_serializer):
     return inline_serializer(
@@ -140,8 +140,7 @@ class ProductListApiView(APIView):
 
         if search:
             products = products.filter(
-                Q(title__icontains=search)
-                | Q(description__icontains=search)
+                Q(title__icontains=search) | Q(description__icontains=search)
             )
 
         paginator = LimitOffsetPagination()
